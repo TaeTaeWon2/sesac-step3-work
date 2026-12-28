@@ -7,3 +7,4 @@ DATA_DIR = PROJECT_DIR / "data"
 DB_PATH = PROJECT_DIR / "idol.db"
 PROFILES_DIR = DATA_DIR / "profiles"
 PROFILE_URL_PREFIX = "/profiles"
+SESSION_TTL_SECONDS = 60 * 60

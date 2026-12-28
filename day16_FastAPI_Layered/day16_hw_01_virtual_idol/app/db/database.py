@@ -34,6 +34,32 @@ CREATE_SCHEDULES = """
     )
 """
 
+CREATE_USERS = """
+    CREATE TABLE IF NOT EXISTS users (
+        user_number INTEGER PRIMARY KEY,
+        username TEXT NOT NULL UNIQUE,
+        nickname TEXT NOT NULL,
+        role TEXT NOT NULL CHECK (role IN ('fan', 'manager')),
+        password_salt BLOB NOT NULL,
+        password_hash BLOB NOT NULL
+    )
+"""
+CREATE_SESSIONS = """
+    CREATE TABLE IF NOT EXISTS sessions (
+        token_hash BLOB NOT NULL PRIMARY KEY,
+        user_number INTEGER NOT NULL REFERENCES users(user_number) ON DELETE CASCADE,
+        expires_at INTEGER NOT NULL
+    )
+"""
+CREATE_MEMORIES = """
+    CREATE TABLE IF NOT EXISTS memories (
+        memory_number INTEGER PRIMARY KEY,
+        user_number INTEGER NOT NULL REFERENCES users(user_number) ON DELETE CASCADE,
+        idol_number INTEGER NOT NULL REFERENCES idols(idol_number),
+        content TEXT NOT NULL
+    )
+"""
+
 
 def connect_db() -> sqlite3.Connection:
     connection = sqlite3.connect(DB_PATH, check_same_thread=False)
@@ -60,6 +86,13 @@ def initialize_db() -> None:
             connection.execute("BEGIN")
             connection.execute(CREATE_IDOLS)
             connection.execute(CREATE_SCHEDULES)
+            connection.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS schedules_idol_start "
+                "ON schedules (idol_number, starts_at)"
+            )
+            connection.execute(CREATE_USERS)
+            connection.execute(CREATE_SESSIONS)
+            connection.execute(CREATE_MEMORIES)
             connection.executemany(
                 """
                 INSERT INTO idols (

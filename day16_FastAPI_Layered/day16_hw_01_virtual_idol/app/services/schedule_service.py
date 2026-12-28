@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 from sqlite3 import Connection
 
-from app.db import schedule_store
+from app.db import idol_store, schedule_store
 
 
 def list_schedules(
@@ -21,3 +21,23 @@ def list_schedules(
 
     rows = schedule_store.list_schedules(connection, idol_number, starts_from, starts_before)
     return [dict(row) for row in rows]
+
+
+class ScheduleIdolNotFound(Exception):
+    """일정을 등록할 아이돌이 없습니다."""
+
+
+class ScheduleTimeConflict(Exception):
+    """같은 아이돌의 일정이 이미 같은 시각에 있습니다."""
+
+
+def create_schedule(
+    connection: Connection, idol_number: int, title: str, kind: str, starts_at: str
+) -> dict:
+    with connection:
+        schedule = schedule_store.create_schedule(connection, idol_number, title, kind, starts_at)
+        if schedule is not None:
+            return dict(schedule)
+        if idol_store.find_idol(connection, idol_number) is None:
+            raise ScheduleIdolNotFound
+        raise ScheduleTimeConflict

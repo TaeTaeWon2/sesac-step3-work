@@ -1,4 +1,4 @@
-"""조건에 맞는 일정 목록을 SQLite에서 조회합니다."""
+"""SQLite에서 일정을 조회하고 등록합니다."""
 
 from sqlite3 import Connection, Row
 
@@ -26,3 +26,17 @@ def list_schedules(
         query += " WHERE " + " AND ".join(conditions)
     query += " ORDER BY starts_at, schedule_number"
     return connection.execute(query, parameters).fetchall()
+
+
+def create_schedule(
+    connection: Connection, idol_number: int, title: str, kind: str, starts_at: str
+) -> Row | None:
+    return connection.execute(
+        """
+        INSERT INTO schedules (idol_number, title, kind, starts_at)
+        SELECT idol_number, ?, ?, ? FROM idols WHERE idol_number = ?
+        ON CONFLICT(idol_number, starts_at) DO NOTHING
+        RETURNING schedule_number, idol_number, title, kind, starts_at
+        """,
+        (title, kind, starts_at, str(idol_number)),
+    ).fetchone()
