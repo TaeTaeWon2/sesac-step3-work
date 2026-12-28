@@ -5,8 +5,9 @@ from contextlib import closing
 from sqlite3 import Connection, Row
 from typing import Annotated
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from langchain_core.runnables import Runnable
 
 from app.db.database import connect_db
 from app.services import auth_service
@@ -45,3 +46,10 @@ CurrentUser = Annotated[Row, Depends(get_current_user)]
 def require_manager(user: CurrentUser) -> None:
     if user["role"] != "manager":
         raise HTTPException(status_code=403, detail="매니저 권한이 필요합니다.")
+
+
+def get_chat_agent(request: Request) -> Runnable:
+    return request.app.state.chat_agent
+
+
+ChatAgent = Annotated[Runnable, Depends(get_chat_agent)]

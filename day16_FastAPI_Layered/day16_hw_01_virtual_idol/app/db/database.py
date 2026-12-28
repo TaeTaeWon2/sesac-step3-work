@@ -60,6 +60,25 @@ CREATE_MEMORIES = """
     )
 """
 
+CREATE_CHAT_TURNS = """
+    CREATE TABLE IF NOT EXISTS chat_turns (
+        turn_number INTEGER PRIMARY KEY,
+        user_number INTEGER NOT NULL REFERENCES users(user_number) ON DELETE CASCADE,
+        idol_number INTEGER NOT NULL REFERENCES idols(idol_number),
+        message TEXT NOT NULL,
+        reply TEXT NOT NULL,
+        photo_url TEXT
+    )
+"""
+CREATE_PHOTO_RESERVATIONS = """
+    CREATE TABLE IF NOT EXISTS photo_reservations (
+        photo_id TEXT NOT NULL PRIMARY KEY,
+        user_number INTEGER NOT NULL REFERENCES users(user_number) ON DELETE CASCADE,
+        kst_day TEXT NOT NULL,
+        expires_at INTEGER
+    )
+"""
+
 
 def connect_db() -> sqlite3.Connection:
     connection = sqlite3.connect(DB_PATH, check_same_thread=False)
@@ -93,6 +112,16 @@ def initialize_db() -> None:
             connection.execute(CREATE_USERS)
             connection.execute(CREATE_SESSIONS)
             connection.execute(CREATE_MEMORIES)
+            connection.execute(CREATE_CHAT_TURNS)
+            connection.execute(CREATE_PHOTO_RESERVATIONS)
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS chat_turns_owner "
+                "ON chat_turns (user_number, idol_number, turn_number)"
+            )
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS photo_reservations_owner_day "
+                "ON photo_reservations (user_number, kst_day)"
+            )
             connection.executemany(
                 """
                 INSERT INTO idols (

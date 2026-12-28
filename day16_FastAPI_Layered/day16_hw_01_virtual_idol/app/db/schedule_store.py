@@ -40,3 +40,16 @@ def create_schedule(
         """,
         (title, kind, starts_at, str(idol_number)),
     ).fetchone()
+
+
+def upcoming_schedules(
+    connection: Connection, idol_number: int, now: str, kind: str | None,
+) -> list[Row]:
+    return connection.execute(
+        """
+        SELECT title, kind, starts_at FROM schedules
+        WHERE idol_number = ? AND starts_at > ? AND (? IS NULL OR kind = ?)
+        ORDER BY starts_at, schedule_number LIMIT 3
+        """,
+        (idol_number, now, kind, kind),
+    ).fetchall()

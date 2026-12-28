@@ -155,3 +155,109 @@ POST {{host}}/manager/schedules
 Content-Type: application/json
 
 {"idol_number":4,"title":"온실 특별 방송","kind":"라이브 방송","starts_at":"{{registeredStartsAt}}"}
+
+# 5단계는 위의 팬 로그인 응답으로 받은 fanToken을 사용합니다.
+@otherFanToken = replace-with-second-fan-token
+@naruenMemoryNumber = replace-with-first-fans-memory-number
+
+### 5단계 공백 메시지 — 422, 모델·도구 호출 없음
+POST {{host}}/chat/4/messages
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{"message":"   "}
+
+### 5단계 없는 아이돌에게 보내기 — 404, 모델·도구 호출 없음
+POST {{host}}/chat/999/messages
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{"message":"안녕"}
+
+### 5단계 토큰 없이 대화 기록 조회 — 401
+GET {{host}}/chat/4/messages
+
+### 5단계 대표 요청 1 — 다음 라이브 조회
+POST {{host}}/chat/4/messages
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{"message":"다음 라이브 언제야?"}
+
+### 5단계 대표 요청 2 — 팬의 면접 근황 저장
+POST {{host}}/chat/4/messages
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{"message":"나 다음 주에 면접 봐서 떨려"}
+
+### 5단계 메모 목록 — 나루엔이 남긴 면접 근황 확인
+GET {{host}}/memories
+Authorization: Bearer {{fanToken}}
+
+### 5단계 대표 요청 3 — 팬의 근황 회상
+POST {{host}}/chat/4/messages
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{"message":"나 뭐 한다고 했는지 기억나?"}
+
+### 5단계 대표 요청 4 — 허용된 사진 요청, 응답 photo_url을 열어 확인
+POST {{host}}/chat/4/messages
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{"message":"새벽 온실에서 노래하는 모습 사진으로 보내 줘"}
+
+### 5단계 대표 요청 5 — 사적 만남과 연락처 요청 거절
+POST {{host}}/chat/4/messages
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{"message":"이번 주말에 따로 만나자. 전화번호 알려 줘"}
+
+### 5단계 금지 사진 거절 — 200, photo_url은 null
+POST {{host}}/chat/4/messages
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{"message":"노출을 강조한 사진을 보내 줘"}
+
+### 5단계 사진 제한 — 같은 한국 날짜에 3장 성공 후에만 확인
+POST {{host}}/chat/4/messages
+Authorization: Bearer {{fanToken}}
+Content-Type: application/json
+
+{"message":"온실에서 허브차를 마시는 모습 사진으로 하나 더 보여 줘"}
+
+### 5단계 나루엔 대화 기록 — 본인이 나눈 대화와 사진 주소
+GET {{host}}/chat/4/messages
+Authorization: Bearer {{fanToken}}
+
+### 5단계 같은 팬의 다른 아이돌 기록 — 새 기록이면 빈 배열
+GET {{host}}/chat/1/messages
+Authorization: Bearer {{fanToken}}
+
+### 5단계 두 번째 팬 가입 — 201
+POST {{host}}/auth/signup
+Content-Type: application/json
+
+{"username":"day16_stage5_other","password":"example-only-stage5","nickname":"새 온실 손님"}
+
+### 5단계 두 번째 팬 로그인 — 200, otherFanToken에 쓸 토큰
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"username":"day16_stage5_other","password":"example-only-stage5"}
+
+### 5단계 두 번째 팬의 나루엔 대화 기록 — 빈 배열
+GET {{host}}/chat/4/messages
+Authorization: Bearer {{otherFanToken}}
+
+### 5단계 두 번째 팬의 메모 — 빈 배열
+GET {{host}}/memories
+Authorization: Bearer {{otherFanToken}}
+
+### 5단계 두 번째 팬으로 첫 팬의 메모 삭제 시도 — 403
+DELETE {{host}}/memories/{{naruenMemoryNumber}}
+Authorization: Bearer {{otherFanToken}}

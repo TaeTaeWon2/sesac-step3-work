@@ -28,3 +28,28 @@ def memory_exists(connection: Connection, memory_number: int) -> bool:
         "SELECT 1 FROM memories WHERE memory_number = ?",
         (str(memory_number),),
     ).fetchone() is not None
+
+
+def chat_memories(connection: Connection, user_number: int, idol_number: int) -> list[str]:
+    return [
+        row["content"] for row in connection.execute(
+            """
+            SELECT content FROM memories WHERE user_number = ? AND idol_number = ?
+            ORDER BY memory_number
+            """,
+            (user_number, idol_number),
+        )
+    ]
+
+
+def remember(connection: Connection, user_number: int, idol_number: int, content: str) -> None:
+    connection.execute(
+        """
+        INSERT INTO memories (user_number, idol_number, content)
+        SELECT ?, ?, ?
+        WHERE NOT EXISTS (
+            SELECT 1 FROM memories WHERE user_number = ? AND idol_number = ? AND content = ?
+        )
+        """,
+        (user_number, idol_number, content, user_number, idol_number, content),
+    )

@@ -10,8 +10,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import auth, idols, manager, memories, schedules
-from app.core.config import PROFILE_URL_PREFIX, PROFILES_DIR
+from app.agents.chat_agent import build_chat_agent
+from app.api import auth, chat, idols, manager, memories, schedules
+from app.core.config import PHOTO_URL_PREFIX, PHOTOS_DIR, PROFILE_URL_PREFIX, PROFILES_DIR, Settings
 from app.db.database import connect_db, initialize_db
 from app.services import auth_service
 
@@ -24,6 +25,8 @@ async def lifespan(app: FastAPI):
     initialize_db()
     with closing(connect_db()) as connection:
         auth_service.ensure_manager(connection)
+    PHOTOS_DIR.mkdir(exist_ok=True)
+    app.state.chat_agent = build_chat_agent(Settings())
     yield
 
 
@@ -33,7 +36,9 @@ app.include_router(schedules.router)
 app.include_router(auth.router)
 app.include_router(memories.router)
 app.include_router(manager.router)
+app.include_router(chat.router)
 app.mount(PROFILE_URL_PREFIX, StaticFiles(directory=PROFILES_DIR), name="profiles")
+app.mount(PHOTO_URL_PREFIX, StaticFiles(directory=PHOTOS_DIR, check_dir=False), name="photos")
 
 
 @app.exception_handler(sqlite3.Error)
