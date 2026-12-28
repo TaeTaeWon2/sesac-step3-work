@@ -1,0 +1,87 @@
+"""SQLite 연결, 테이블 생성, JSON 초기 적재를 담당합니다."""
+
+import json
+import logging
+import sqlite3
+from contextlib import closing
+from datetime import datetime
+
+from app.core.config import DATA_DIR, DB_PATH
+
+logger = logging.getLogger(__name__)
+
+CREATE_IDOLS = """
+    CREATE TABLE IF NOT EXISTS idols (
+        idol_number INTEGER PRIMARY KEY,
+        name TEXT NOT NULL,
+        image TEXT NOT NULL,
+        age INTEGER NOT NULL,
+        personality TEXT NOT NULL,
+        speaking_style TEXT NOT NULL,
+        world TEXT NOT NULL,
+        look TEXT NOT NULL,
+        likes TEXT NOT NULL,
+        catchphrase TEXT NOT NULL
+    )
+"""
+CREATE_SCHEDULES = """
+    CREATE TABLE IF NOT EXISTS schedules (
+        schedule_number INTEGER PRIMARY KEY,
+        idol_number INTEGER NOT NULL REFERENCES idols(idol_number),
+        title TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        starts_at TEXT NOT NULL
+    )
+"""
+
+
+def connect_db() -> sqlite3.Connection:
+    connection = sqlite3.connect(DB_PATH, check_same_thread=False)
+    try:
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+    except sqlite3.Error:
+        connection.close()
+        raise
+    return connection
+
+
+def initialize_db() -> None:
+    try:
+        idols = json.loads((DATA_DIR / "idols.json").read_text(encoding="utf-8-sig"))
+        schedules = json.loads((DATA_DIR / "schedules.json").read_text(encoding="utf-8-sig"))
+        for schedule in schedules:
+            starts_at = schedule["starts_at"]
+            parsed = datetime.fromisoformat(starts_at)
+            if parsed.tzinfo is not None or parsed.isoformat(timespec="minutes") != starts_at:
+                raise ValueError(f"Invalid schedule start time: {starts_at!r}")
+
+        with closing(connect_db()) as connection, connection:
+            connection.execute("BEGIN")
+            connection.execute(CREATE_IDOLS)
+            connection.execute(CREATE_SCHEDULES)
+            connection.executemany(
+                """
+                INSERT INTO idols (
+                    idol_number, name, image, age, personality, speaking_style,
+                    world, look, likes, catchphrase
+                ) VALUES (
+                    :idol_number, :name, :image, :age, :personality, :speaking_style,
+                    :world, :look, :likes, :catchphrase
+                )
+                ON CONFLICT(idol_number) DO NOTHING
+                """,
+                [{**idol, "likes": json.dumps(idol["likes"], ensure_ascii=False)} for idol in idols],
+            )
+            connection.executemany(
+                """
+                INSERT INTO schedules (schedule_number, idol_number, title, kind, starts_at)
+                VALUES (:schedule_number, :idol_number, :title, :kind, :starts_at)
+                ON CONFLICT(schedule_number) DO NOTHING
+                """,
+                schedules,
+            )
+    except (OSError, TypeError, ValueError, KeyError, sqlite3.Error):
+        logger.exception("아이돌과 일정 초기 데이터를 준비하지 못했습니다.")
+        raise
+    logger.info("아이돌과 일정 초기 데이터 준비를 마쳤습니다.")
