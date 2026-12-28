@@ -484,4 +484,4 @@ uv run streamlit run front/app.py    # 화면. http://localhost:8501
 - [v] 엔드포인트 함수에 SQL 과 에이전트 코드가 없고, SQL 은 `app/db/` 에만 있습니다
 - [v] 401, 403, 404, 409, 422 가 나오는 요청을 직접 보내고 API 테스트 결과에 적었습니다
 - [v] 내 아이돌의 사진이 `data/profiles/my_idol.png` 에, 팬 페이지와 매니저 페이지 캡처가 `outputs/` 에 있습니다
-- [ ] `.env`, `idol.db`, `photos/` 를 GitHub 저장소에 올리지 않았습니다
+- [v] `.env`, `idol.db`, `photos/` 를 GitHub 저장소에 올리지 않았습니다
