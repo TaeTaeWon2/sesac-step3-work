@@ -13,7 +13,7 @@ section{margin-top:36px}.cards{display:grid;grid-template-columns:repeat(auto-fi
 </style>
 </head>
 <body><main>
-<header><h1>나루엔 API 명세 검토</h1><p>과제 요구사항 11개를 담은 초안이에요. 날짜, 메시지, 토큰은 형식 확인을 위한 예시예요.</p><nav aria-label="라우터 목록"><a href="#idols">아이돌</a><a href="#schedules">일정 조회</a><a href="#auth">회원과 로그인</a><a href="#chat">대화</a><a href="#memories">메모</a><a href="#manager">매니저 일정 등록</a></nav></header>
+<header><h1>나루엔 API 명세 검토</h1><p>기존 API 11개와 실시간 대화 API 초안을 담았어요. 날짜, 메시지, 토큰은 형식 확인을 위한 예시예요.</p><nav aria-label="라우터 목록"><a href="#idols">아이돌</a><a href="#schedules">일정 조회</a><a href="#auth">회원과 로그인</a><a href="#chat">대화</a><a href="#chat-stream">실시간 대화</a><a href="#memories">메모</a><a href="#manager">매니저 일정 등록</a></nav></header>
 <section id="idols"><h2>아이돌 <small>idols.py</small></h2><div class="cards"><article><div class="endpoint"><span class="method get">GET</span><code>/idols</code></div><h3>아이돌 목록 보기</h3><p class="audience">사용자 · 누구나</p><div class="payload"><div><h4>요청 예시</h4><pre>GET /idols</pre></div><div><h4>성공 응답 예시</h4><pre>[
   {
     &quot;idol_number&quot;: 4,
@@ -72,6 +72,67 @@ section{margin-top:36px}.cards{display:grid;grid-template-columns:repeat(auto-fi
     &quot;photo_url&quot;: null
   }
 ]</pre></div></div><h4>상태 코드</h4><ul class="statuses"><li><strong>200</strong> 본인과 해당 아이돌의 대화 조회 성공. 기록이 없으면 빈 배열.</li><li><strong>401</strong> 토큰 누락·오류·만료.</li><li><strong>404</strong> 없는 아이돌.</li><li><strong>422</strong> 아이돌 번호가 양의 정수가 아님.</li></ul></article></div></section>
+<section id="chat-stream">
+<h2>실시간 대화 API · 검토 초안</h2>
+<article>
+<div class="endpoint"><span class="method post">POST</span><code>/chat/{idol_number}/messages/stream</code></div>
+<p class="audience">사용자 · 로그인한 회원</p>
+<h4>요청 예시</h4>
+<pre>POST /chat/4/messages/stream
+Authorization: Bearer &lt;토큰&gt;
+Content-Type: application/json
+
+{"message": "안녕, 나루엔!"}</pre>
+<h4>응답 상태</h4>
+<ul class="statuses">
+<li><strong>200</strong> <code>text/event-stream</code>으로 이벤트를 차례로 보낸다.</li>
+<li><strong>401</strong> 토큰이 없거나 틀렸거나 만료됐다.</li>
+<li><strong>404</strong> 해당 아이돌이 없다.</li>
+<li><strong>422</strong> 아이돌 번호가 올바르지 않거나 메시지가 비었거나 공백뿐이다.</li>
+</ul>
+<p>요청 검증은 스트림을 시작하기 전에 끝낸다. 401·404·422는 기존 API처럼 JSON 오류 응답을 반환한다.</p>
+<h4>이벤트 이름과 데이터</h4>
+<ol>
+<li><code>tool_start</code> · 도구 실행을 시작할 때마다 <code>{"tool": "send_photo", "message": "사진을 그리고 있어요."}</code>를 보낸다. 도구가 필요 없으면 건너뛴다.</li>
+<li><code>text_delta</code> · 팬에게 보여 줄 답변 조각이 나올 때마다 <code>{"text": "여기, "}</code>를 보낸다. 화면은 조각을 받은 순서대로 이어 붙인다.</li>
+<li><code>done</code> · 정상 완료 시 마지막에 한 번 <code>{"photo_url": "/photos/example.png"}</code>를 보낸다. 사진이 없으면 <code>{"photo_url": null}</code>이다.</li>
+</ol>
+<p>도구 출력과 내부 데이터는 답변 조각에 포함하지 않는다. 화면은 <code>done</code>을 받으면 완료로 표시한다.</p>
+</article>
+<h3>요청별 전송 예시</h3>
+<div class="cards">
+<article><h4>인사 · 안녕, 나루엔!</h4><pre>event: text_delta
+data: {&quot;text&quot;: &quot;안녕! &quot;}
+
+event: text_delta
+data: {&quot;text&quot;: &quot;만나서 반가워.&quot;}
+
+event: done
+data: {&quot;photo_url&quot;: null}</pre></article>
+<article><h4>일정 · 다음 라이브 언제야?</h4><pre>event: tool_start
+data: {&quot;tool&quot;: &quot;find_schedule&quot;, &quot;message&quot;: &quot;일정을 찾고 있어요.&quot;}
+
+event: text_delta
+data: {&quot;text&quot;: &quot;다음 라이브는 &quot;}
+
+event: text_delta
+data: {&quot;text&quot;: &quot;12월 30일 저녁 8시야.&quot;}
+
+event: done
+data: {&quot;photo_url&quot;: null}</pre></article>
+<article><h4>사진 · 새벽 온실에서 노래하는 모습 사진으로 보내 줘</h4><pre>event: tool_start
+data: {&quot;tool&quot;: &quot;send_photo&quot;, &quot;message&quot;: &quot;사진을 그리고 있어요.&quot;}
+
+event: text_delta
+data: {&quot;text&quot;: &quot;여기, &quot;}
+
+event: text_delta
+data: {&quot;text&quot;: &quot;새벽 온실에서 노래하는 모습이야.&quot;}
+
+event: done
+data: {&quot;photo_url&quot;: &quot;/photos/example.png&quot;}</pre></article>
+</div>
+</section>
 <section id="memories"><h2>메모 <small>memories.py</small></h2><div class="cards"><article><div class="endpoint"><span class="method get">GET</span><code>/memories</code></div><h3>아이돌이 남긴 내 메모 보기</h3><p class="audience">사용자 · 로그인한 회원</p><div class="payload"><div><h4>요청 예시</h4><pre>Authorization: Bearer &lt;토큰&gt;</pre></div><div><h4>성공 응답 예시</h4><pre>[
   {
     &quot;memory_number&quot;: 12,

@@ -51,3 +51,25 @@
 - 회원이 쓰는 요청에는 `Authorization: Bearer ` 헤더를 붙인다. 로그인 회원 ID는 토큰에서 얻고, 대화와 메모는 해당 회원의 데이터로 제한한다. 본문으로 다른 팬의 ID를 받지 않는다.
 - 가입 역할은 서버에서 `fan`으로 정한다. 응답에 비밀번호나 비밀번호 해시를 싣지 않는다. 비즈니스 오류는 `detail`에 짧은 안내를 담고, 422는 필드 오류를 담는 검증 응답으로 처리한다.
 - `image_url`과 `photo_url`은 API 서버 기준 상대 경로다. 화면에서 API 주소와 합쳐 연다. 사진이 없는 답변의 `photo_url`은 `null`이다.
+
+## 실시간 대화
+
+| 메서드 | 주소 | 하는 일 | 쓰는 사람 | 요청 예시 | 성공 응답 | 상태 코드와 조건 |
+|---|---|---|---|---|---|---|
+| POST | `/chat/{idol_number}/messages/stream` | 아이돌의 진행 안내와 답변을 SSE로 받기 | 로그인한 회원 | `POST /chat/4/messages/stream` · `Authorization: Bearer <토큰>` · `Content-Type: application/json` · `{"message": "안녕, 나루엔!"}` | `200 OK` · `text/event-stream` | 200 — 이벤트 스트림 시작.<br>401 — 토큰 누락·오류·만료.<br>404 — 없는 아이돌.<br>422 — 잘못된 아이돌 번호, 비어 있거나 공백뿐인 메시지. |
+
+`401`·`404`·`422`는 스트림을 시작하기 전에 기존 API와 같은 JSON 오류 응답으로 반환한다.
+
+| 이벤트 이름 | 내용 (`data`, JSON) | 보내는 때 |
+|---|---|---|
+| `tool_start` | `{"tool": "send_photo", "message": "사진을 그리고 있어요."}` | 도구 실행을 시작하기 직전에 도구마다 보낸다. 도구를 쓰지 않으면 생략한다. |
+| `text_delta` | `{"text": "여기, "}` | 팬에게 보여 줄 답변 글 조각이 나올 때마다 보낸다. 화면은 조각을 받은 순서로 이어 붙인다. 도구 출력과 내부 데이터는 포함하지 않는다. |
+| `done` | `{"photo_url": "/photos/example.png"}` 또는 `{"photo_url": null}` | 답변이 정상적으로 완료되면 마지막에 한 번 보낸다. 사진이 없으면 값은 `null`이다. |
+
+### 요청별 이벤트 순서
+
+| 요청 | 순서 | 마지막 이벤트 데이터 |
+|---|---|---|
+| 안녕, 나루엔! | `text_delta` → … → `done` | `{"photo_url": null}` |
+| 다음 라이브 언제야? | `tool_start` (`find_schedule`, 일정을 찾고 있어요.) → `text_delta` → … → `done` | `{"photo_url": null}` |
+| 새벽 온실에서 노래하는 모습 사진으로 보내 줘 | `tool_start` (`send_photo`, 사진을 그리고 있어요.) → `text_delta` → … → `done` | `{"photo_url": "/photos/example.png"}` |
