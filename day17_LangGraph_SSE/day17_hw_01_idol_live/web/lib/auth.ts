@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers'
+import { redirect } from 'next/navigation'
 import { readJson, requestFastApi } from './fastapi'
 
 const SESSION_COOKIE = 'naruen_session'
@@ -35,6 +36,17 @@ export async function getMember(token: string): Promise<Member | null> {
     return null
   }
   return { nickname: body.nickname, role: body.role }
+}
+
+export async function requireManagerSession() {
+  const token = await getSessionToken()
+  if (!token) redirect('/')
+
+  const member = await getMember(token)
+  if (!member) redirect('/')
+  if (member.role !== 'manager') redirect('/fan')
+
+  return { token, member }
 }
 
 export async function saveSession(token: string) {

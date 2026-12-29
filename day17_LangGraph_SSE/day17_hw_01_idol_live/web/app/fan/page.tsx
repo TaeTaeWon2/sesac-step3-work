@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import { redirect } from 'next/navigation'
-import { signOut } from '../actions'
+import { MemberHeader } from '../components/member-header'
 import { getMember, getSessionToken } from '../../lib/auth'
 import { isIdolProfile, mediaUrl, NARUEN_ID } from '../../lib/chat'
 import { getChatHistory, readJson, requestFastApi } from '../../lib/fastapi'
@@ -26,13 +26,7 @@ export default async function FanPage() {
 
   return (
     <main className="fan-shell">
-      <header className="fan-header">
-        <div className="fan-brand"><span className="brand-mark" aria-hidden="true" />나루엔 온실</div>
-        <div className="fan-account">
-          <span>{member.nickname}</span>
-          <form action={signOut}><button className="quiet-button" type="submit">로그아웃</button></form>
-        </div>
-      </header>
+      <MemberHeader member={member} page="fan" />
 
       <div className="fan-layout">
         <section className="idol-profile" aria-labelledby="idol-name">

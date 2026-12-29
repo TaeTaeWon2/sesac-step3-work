@@ -124,8 +124,11 @@ button, input { font: inherit; }
 .fan-shell { width: min(1152px, 100%); margin-inline: auto; padding: 0 clamp(16px, 4vw, 40px) 32px; }
 .fan-header, .fan-account, .fan-brand { display: flex; align-items: center; gap: 12px; }
 .fan-header { min-height: 70px; justify-content: space-between; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
-.fan-brand { font-weight: 750; }
+.fan-brand { font-weight: 750; text-decoration: none; }
 .fan-brand .brand-mark { background: #6a9267; flex: none; }
+.member-nav { display: flex; gap: 15px; margin-right: auto; }
+.member-nav a { padding: 6px 2px; border-bottom: 2px solid transparent; color: var(--muted); text-decoration: none; }
+.member-nav a[aria-current='page'] { border-color: var(--fern); color: var(--ink); font-weight: 700; }
 .fan-account { min-width: 0; color: var(--muted); font-size: .9rem; }
 .fan-account span { overflow-wrap: anywhere; }
 .quiet-button {
@@ -176,6 +179,21 @@ button, input { font: inherit; }
 .chat-form .primary-button { margin: 0; width: auto; flex: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+.manager-title { margin: 0 0 20px; font-size: clamp(1.5rem, 4vw, 2.2rem); }
+.manager-layout { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 22px; align-items: start; }
+.manager-card { min-width: 0; padding: clamp(16px, 3vw, 24px); border: 1px solid var(--line); border-radius: 19px; background: var(--paper); }
+.manager-card h2 { margin: 0 0 17px; font-size: 1.08rem; }
+.schedule-start { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 9px; }
+.schedule-start input { min-width: 0; }
+.schedule-form > p { margin: 12px 0 0; }
+.schedule-success, .schedule-empty { color: var(--fern); font-size: .92rem; }
+.schedule-table-wrap { overflow-x: auto; }
+.schedule-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .9rem; }
+.schedule-table th, .schedule-table td { padding: 12px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.schedule-table th:first-child { overflow-wrap: anywhere; }
+.schedule-table thead th { color: var(--muted); white-space: nowrap; }
+.schedule-table time { white-space: nowrap; }
+
 @media (max-width: 700px) {
   .auth-shell { grid-template-columns: minmax(0, 1fr); min-height: 0; border-radius: 17px; }
   .portrait-panel { min-height: 315px; }
@@ -192,4 +210,7 @@ button, input { font: inherit; }
   .idol-profile h1, .idol-profile .idol-quote { margin: 0; }
   .idol-profile .idol-quote { border: 0; padding: 0; }
   .chat-list { padding: 14px; }
+  .fan-header:has(.member-nav) { flex-wrap: wrap; padding-block: 10px; }
+  .member-nav { order: 1; width: 100%; }
+  .manager-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 }
