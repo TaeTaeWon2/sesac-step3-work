@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나루엔 · API 명세 검토</title>
+<style>
+:root{color-scheme:light;--bg:#f7f5f0;--ink:#272a21;--muted:#565b50;--line:#dedfd4;--panel:#fffefa;--accent:#31523d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:clamp(22px,5vw,64px)}h1,h2,h3,h4,p{margin:0}h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.15;letter-spacing:-.05em}h2{font-size:1.45rem;letter-spacing:-.025em;margin-bottom:10px}h3{font-size:1.07rem;margin-top:10px}h4{font-size:.85rem;margin-top:12px}small,.audience{font-size:.86rem;color:var(--muted)}header p{margin:12px 0 20px;color:var(--muted)}
+nav{display:flex;flex-wrap:wrap;gap:8px}nav a{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:9px;color:var(--accent);background:var(--panel);text-decoration:none}nav a:hover,nav a:focus-visible{border-color:var(--accent);text-decoration:underline}
+section{margin-top:36px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:12px}article,.notes{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:18px}.endpoint{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.method{display:inline-block;min-width:56px;text-align:center;padding:2px 8px;border-radius:5px;color:white;font-size:.8rem;font-weight:750}.get{background:#28624c}.post{background:#2b507e}.delete{background:#963c42}code,pre{font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}pre{white-space:pre-wrap;background:#f1f2eb;border-radius:7px;padding:9px;margin:5px 0;font-size:.79rem}.payload{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.statuses{list-style:none;padding:0;margin:3px 0 0;font-size:.86rem}.statuses strong{display:inline-block;min-width:36px;color:var(--accent)}.notes ul{margin:8px 0;padding-left:22px}.notes a{color:var(--accent)}@media(max-width:560px){.payload{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<header><h1>나루엔 API 명세 검토</h1><p>과제 요구사항 11개를 담은 초안이에요. 날짜, 메시지, 토큰은 형식 확인을 위한 예시예요.</p><nav aria-label="라우터 목록"><a href="#idols">아이돌</a><a href="#schedules">일정 조회</a><a href="#auth">회원과 로그인</a><a href="#chat">대화</a><a href="#memories">메모</a><a href="#manager">매니저 일정 등록</a></nav></header>
+<section id="idols"><h2>아이돌 <small>idols.py</small></h2><div class="cards"><article><div class="endpoint"><span class="method get">GET</span><code>/idols</code></div><h3>아이돌 목록 보기</h3><p class="audience">사용자 · 누구나</p><div class="payload"><div><h4>요청 예시</h4><pre>GET /idols</pre></div><div><h4>성공 응답 예시</h4><pre>[
+  {
+    &quot;idol_number&quot;: 4,
+    &quot;name&quot;: &quot;나루엔&quot;,
+    &quot;image_url&quot;: &quot;/profiles/my_idol.png&quot;
+  }
+]</pre></div></div><h4>상태 코드</h4><ul class="statuses"><li><strong>200</strong> 목록 조회 성공. 데이터가 없으면 빈 배열.</li></ul></article><article><div class="endpoint"><span class="method get">GET</span><code>/idols/{idol_number}</code></div><h3>아이돌 프로필 보기</h3><p class="audience">사용자 · 누구나</p><div class="payload"><div><h4>요청 예시</h4><pre>GET /idols/4</pre></div><div><h4>성공 응답 예시</h4><pre>{
+  &quot;idol_number&quot;: 4,
+  &quot;name&quot;: &quot;나루엔&quot;,
+  &quot;age&quot;: 23,
+  &quot;personality&quot;: &quot;차분하고 다정하다&quot;,
+  &quot;speaking_style&quot;: &quot;짧고 따뜻한 반말&quot;,
+  &quot;world&quot;: &quot;새벽 온실을 돌보는 보컬&quot;,
+  &quot;look&quot;: &quot;자두색 단발, 연초록 한 가닥, 크림색 셔츠, 이끼색 케이프, 새싹 펜던트&quot;,
+  &quot;likes&quot;: [
+    &quot;허브차&quot;
+  ],
+  &quot;catchphrase&quot;: &quot;오늘 마음에도 잎 하나 틔워 보자&quot;,
+  &quot;image_url&quot;: &quot;/profiles/my_idol.png&quot;
+}</pre></div></div><h4>상태 코드</h4><ul class="statuses"><li><strong>200</strong> 프로필 조회 성공.</li><li><strong>404</strong> 없는 아이돌.</li><li><strong>422</strong> 아이돌 번호가 양의 정수가 아님.</li></ul></article></div></section>
+<section id="schedules"><h2>일정 조회 <small>schedules.py</small></h2><div class="cards"><article><div class="endpoint"><span class="method get">GET</span><code>/schedules</code></div><h3>아이돌과 달로 일정 고르기</h3><p class="audience">사용자 · 누구나</p><div class="payload"><div><h4>요청 예시</h4><pre>GET /schedules?idol_number=4&amp;month=2027-01</pre></div><div><h4>성공 응답 예시</h4><pre>[
+  {
+    &quot;schedule_number&quot;: 9,
+    &quot;idol_number&quot;: 4,
+    &quot;title&quot;: &quot;새벽 온실 라이브&quot;,
+    &quot;kind&quot;: &quot;라이브 방송&quot;,
+    &quot;starts_at&quot;: &quot;2027-01-08T06:00&quot;
+  }
+]</pre></div></div><h4>상태 코드</h4><ul class="statuses"><li><strong>200</strong> 조회 성공. 일치하는 일정이 없으면 빈 배열.</li><li><strong>422</strong> 아이돌 번호 또는 달 형식이 잘못됨.</li></ul></article></div></section>
+<section id="auth"><h2>회원과 로그인 <small>auth.py</small></h2><div class="cards"><article><div class="endpoint"><span class="method post">POST</span><code>/auth/signup</code></div><h3>팬 가입</h3><p class="audience">사용자 · 누구나</p><div class="payload"><div><h4>요청 예시</h4><pre>{
+  &quot;username&quot;: &quot;fan01&quot;,
+  &quot;password&quot;: &quot;example-only&quot;,
+  &quot;nickname&quot;: &quot;잎사귀&quot;
+}</pre></div><div><h4>성공 응답 예시</h4><pre>{
+  &quot;nickname&quot;: &quot;잎사귀&quot;,
+  &quot;role&quot;: &quot;fan&quot;
+}</pre></div></div><h4>상태 코드</h4><ul class="statuses"><li><strong>201</strong> 팬 계정 생성.</li><li><strong>409</strong> 이미 사용 중인 아이디.</li><li><strong>422</strong> 필수 입력 누락 또는 빈 값.</li></ul></article><article><div class="endpoint"><span class="method post">POST</span><code>/auth/login</code></div><h3>로그인하고 토큰 받기</h3><p class="audience">사용자 · 누구나</p><div class="payload"><div><h4>요청 예시</h4><pre>{
+  &quot;username&quot;: &quot;fan01&quot;,
+  &quot;password&quot;: &quot;example-only&quot;
+}</pre></div><div><h4>성공 응답 예시</h4><pre>{
+  &quot;access_token&quot;: &quot;&lt;예시 토큰&gt;&quot;,
+  &quot;token_type&quot;: &quot;bearer&quot;
+}</pre></div></div><h4>상태 코드</h4><ul class="statuses"><li><strong>200</strong> 인증 성공.</li><li><strong>401</strong> 아이디 또는 비밀번호 불일치.</li><li><strong>422</strong> 필수 입력 누락 또는 빈 값.</li></ul></article><article><div class="endpoint"><span class="method get">GET</span><code>/auth/me</code></div><h3>내 닉네임과 역할 보기</h3><p class="audience">사용자 · 로그인한 회원</p><div class="payload"><div><h4>요청 예시</h4><pre>Authorization: Bearer &lt;토큰&gt;</pre></div><div><h4>성공 응답 예시</h4><pre>{
+  &quot;nickname&quot;: &quot;잎사귀&quot;,
+  &quot;role&quot;: &quot;fan&quot;
+}</pre></div></div><h4>상태 코드</h4><ul class="statuses"><li><strong>200</strong> 회원 정보 조회 성공.</li><li><strong>401</strong> 토큰 누락·오류·만료.</li></ul></article></div></section>
+<section id="chat"><h2>대화 <small>chat.py</small></h2><div class="cards"><article><div class="endpoint"><span class="method post">POST</span><code>/chat/{idol_number}/messages</code></div><h3>아이돌에게 메시지 보내기</h3><p class="audience">사용자 · 로그인한 회원</p><div class="payload"><div><h4>요청 예시</h4><pre>{
+  &quot;message&quot;: &quot;새벽 온실에서 노래하는 모습 보여 줘&quot;
+}</pre></div><div><h4>성공 응답 예시</h4><pre>{
+  &quot;reply&quot;: &quot;응, 온실에서 노래하는 모습을 담았어.&quot;,
+  &quot;photo_url&quot;: &quot;/photos/example.png&quot;
+}</pre></div></div><h4>상태 코드</h4><ul class="statuses"><li><strong>200</strong> 대화 처리 성공. 사진이 없으면 photo_url은 null.</li><li><strong>401</strong> 토큰 누락·오류·만료.</li><li><strong>404</strong> 없는 아이돌.</li><li><strong>422</strong> 잘못된 아이돌 번호, 메시지 누락 또는 공백만 있는 메시지.</li></ul></article><article><div class="endpoint"><span class="method get">GET</span><code>/chat/{idol_number}/messages</code></div><h3>아이돌과 나눈 대화 보기</h3><p class="audience">사용자 · 로그인한 회원</p><div class="payload"><div><h4>요청 예시</h4><pre>GET /chat/4/messages</pre></div><div><h4>성공 응답 예시</h4><pre>[
+  {
+    &quot;message&quot;: &quot;다음 라이브 언제야?&quot;,
+    &quot;reply&quot;: &quot;1월 8일 아침 6시야.&quot;,
+    &quot;photo_url&quot;: null
+  }
+]</pre></div></div><h4>상태 코드</h4><ul class="statuses"><li><strong>200</strong> 본인과 해당 아이돌의 대화 조회 성공. 기록이 없으면 빈 배열.</li><li><strong>401</strong> 토큰 누락·오류·만료.</li><li><strong>404</strong> 없는 아이돌.</li><li><strong>422</strong> 아이돌 번호가 양의 정수가 아님.</li></ul></article></div></section>
+<section id="memories"><h2>메모 <small>memories.py</small></h2><div class="cards"><article><div class="endpoint"><span class="method get">GET</span><code>/memories</code></div><h3>아이돌이 남긴 내 메모 보기</h3><p class="audience">사용자 · 로그인한 회원</p><div class="payload"><div><h4>요청 예시</h4><pre>Authorization: Bearer &lt;토큰&gt;</pre></div><div><h4>성공 응답 예시</h4><pre>[
+  {
+    &quot;memory_number&quot;: 12,
+    &quot;idol_number&quot;: 4,
+    &quot;content&quot;: &quot;다음 주에 면접을 봄&quot;
+  }
+]</pre></div></div><h4>상태 코드</h4><ul class="statuses"><li><strong>200</strong> 본인 메모 조회 성공. 메모가 없으면 빈 배열.</li><li><strong>401</strong> 토큰 누락·오류·만료.</li></ul></article><article><div class="endpoint"><span class="method delete">DELETE</span><code>/memories/{memory_number}</code></div><h3>내 메모 하나 지우기</h3><p class="audience">사용자 · 로그인한 회원</p><div class="payload"><div><h4>요청 예시</h4><pre>DELETE /memories/12</pre></div><div><h4>성공 응답 예시</h4><pre>응답 본문 없음</pre></div></div><h4>상태 코드</h4><ul class="statuses"><li><strong>204</strong> 삭제 성공. 응답 본문 없음.</li><li><strong>401</strong> 토큰 누락·오류·만료.</li><li><strong>403</strong> 다른 팬의 메모.</li><li><strong>404</strong> 없는 메모.</li><li><strong>422</strong> 메모 번호가 양의 정수가 아님.</li></ul></article></div></section>
+<section id="manager"><h2>매니저 일정 등록 <small>manager.py</small></h2><div class="cards"><article><div class="endpoint"><span class="method post">POST</span><code>/manager/schedules</code></div><h3>아이돌 일정 등록</h3><p class="audience">사용자 · 매니저</p><div class="payload"><div><h4>요청 예시</h4><pre>{
+  &quot;idol_number&quot;: 4,
+  &quot;title&quot;: &quot;새벽 온실 라이브&quot;,
+  &quot;kind&quot;: &quot;라이브 방송&quot;,
+  &quot;starts_at&quot;: &quot;2027-01-08T06:00&quot;
+}</pre></div><div><h4>성공 응답 예시</h4><pre>{
+  &quot;schedule_number&quot;: 9,
+  &quot;idol_number&quot;: 4,
+  &quot;title&quot;: &quot;새벽 온실 라이브&quot;,
+  &quot;kind&quot;: &quot;라이브 방송&quot;,
+  &quot;starts_at&quot;: &quot;2027-01-08T06:00&quot;
+}</pre></div></div><h4>상태 코드</h4><ul class="statuses"><li><strong>201</strong> 일정 생성.</li><li><strong>401</strong> 토큰 누락·오류·만료.</li><li><strong>403</strong> 로그인했지만 매니저가 아님.</li><li><strong>404</strong> 없는 아이돌.</li><li><strong>409</strong> 같은 아이돌의 같은 시작 시각에 일정이 있음.</li><li><strong>422</strong> 필수 입력 누락 또는 입력 형식 오류.</li></ul></article></div></section>
+<section aria-labelledby="design"><h2 id="design">설계에서 확인할 점</h2><div class="notes"><ul>
+<li>같은 데이터를 다루는 기능을 묶고, 매니저 전용 등록은 <code>/manager</code>로 분리해 라우터 의존성에서 역할을 공통 검사한다. 공개 조회를 한 라우터에 모을 수도 있지만, 아이돌과 일정은 필터와 응답이 달라 각각 두는 편이 찾기 쉽다.</li>
+<li><code>/idols/4</code>의 <code>4</code>는 프로필 하나를 고르는 경로 값이다. <code>/schedules?month=2027-01</code>의 <code>month</code>는 목록을 거르는 선택 쿼리다. 일정 조회에서는 선택 필터 두 개를 함께 적용하고 시작 시각순으로 반환한다.</li>
+<li><code>month</code>는 실제 달을 나타내는 <code>YYYY-MM</code>, <code>starts_at</code>은 실제 날짜와 시각을 담은 <code>YYYY-MM-DDTHH:MM</code>으로 검증한다. 기존 일정 데이터와 맞춰 시각은 한국 시간으로 해석한다.</li>
+<li>회원이 쓰는 요청에는 <code>Authorization: Bearer &lt;토큰&gt;</code> 헤더를 붙인다. 로그인 회원 ID는 토큰에서 얻고, 대화와 메모는 해당 회원의 데이터로 제한한다. 본문으로 다른 팬의 ID를 받지 않는다.</li>
+<li>가입 역할은 서버에서 <code>fan</code>으로 정한다. 응답에 비밀번호나 비밀번호 해시를 싣지 않는다. 비즈니스 오류는 <code>detail</code>에 짧은 안내를 담고, 422는 필드 오류를 담는 검증 응답으로 처리한다.</li>
+<li><code>image_url</code>과 <code>photo_url</code>은 API 서버 기준 상대 경로다. 화면에서 API 주소와 합쳐 연다. 사진이 없는 답변의 <code>photo_url</code>은 <code>null</code>이다.</li>
+</ul><p><a href="https://fastapi.tiangolo.com/tutorial/bigger-applications/">FastAPI 라우터와 공통 의존성</a> · <a href="https://fastapi.tiangolo.com/tutorial/handling-errors/">FastAPI 오류 응답</a></p></div></section>
+</main></body></html>
