@@ -1,5 +1,6 @@
 """로그인한 팬의 요청을 보낼 문맥과 저장할 응답으로 정리합니다."""
 
+from collections.abc import Callable
 from datetime import datetime
 import json
 import logging
@@ -35,9 +36,15 @@ class ChatUnavailable(Exception):
 
 
 def list_turns(connection: Connection, user_number: int, idol_number: int) -> list[dict]:
-    if idol_service.find_idol(connection, idol_number) is None:
-        raise IdolNotFound
+    require_idol_profile(connection, idol_number)
     return [dict(row) for row in chat_store.list_turns(connection, user_number, idol_number)]
+
+
+def require_idol_profile(connection: Connection, idol_number: int) -> dict:
+    profile = idol_service.find_idol(connection, idol_number)
+    if profile is None:
+        raise IdolNotFound
+    return profile
 
 
 def _refusal(message: str) -> str | None:
@@ -54,14 +61,20 @@ def _agent_reply(agent, messages: list, context: ChatContext) -> str:
     try:
         result = agent.invoke({"messages": messages}, context=context)
     except Exception as error:
-        # 모델 응답, 토큰, 팬의 데이터는 오류 로그에도 남기지 않습니다.
-        logger.warning("대화 에이전트 호출 실패: %s", type(error).__name__)
-        if context.photo_id is not None:
-            return "부탁한 사진을 준비했어."
-        if context.photo_notice is not None:
-            return context.photo_notice
-        raise ChatUnavailable from error
+        return reply_after_agent_error(context, error)
+    return reply_from_agent_result(result, context)
 
+
+def reply_after_agent_error(context: ChatContext, error: Exception) -> str:
+    logger.warning("대화 에이전트 호출 실패: %s", type(error).__name__)
+    if context.photo_id is not None:
+        return "부탁한 사진을 준비했어."
+    if context.photo_notice is not None:
+        return context.photo_notice
+    raise ChatUnavailable from error
+
+
+def reply_from_agent_result(result: dict, context: ChatContext) -> str:
     if context.photo_notice and context.photo_id is None:
         return context.photo_notice
     last = result["messages"][-1]
@@ -75,14 +88,15 @@ def _agent_reply(agent, messages: list, context: ChatContext) -> str:
 
 
 def converse(
-    connection: Connection, agent, user_number: int, idol_number: int, message: str
+    connection: Connection, agent, user_number: int, idol_number: int, message: str,
+    *, profile: dict | None = None, reply_with: Callable = _agent_reply,
 ) -> dict[str, str | None]:
-    profile = idol_service.find_idol(connection, idol_number)
     if profile is None:
-        raise IdolNotFound
-    image_url = profile.pop("image_url")
+        profile = require_idol_profile(connection, idol_number)
+    image_url = profile["image_url"]
     context = ChatContext(
-        user_number=user_number, idol_number=idol_number, profile=profile,
+        user_number=user_number, idol_number=idol_number,
+        profile={key: value for key, value in profile.items() if key != "image_url"},
         profile_name=image_url.rsplit("/", 1)[-1], now=datetime.now(KST), message=message,
         memories=memory_store.chat_memories(connection, user_number, idol_number),
     )
@@ -101,7 +115,7 @@ def converse(
             for turn in turns:
                 messages.extend([HumanMessage(content=turn["message"]), AIMessage(content=turn["reply"])])
             messages.append(HumanMessage(content=message))
-            reply = _agent_reply(agent, messages, context)
+            reply = reply_with(agent, messages, context)
 
         url = None
         with connection:
