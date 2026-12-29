@@ -15,7 +15,8 @@ from app.core.config import KST
 from app.db import chat_store, memory_store, photo_store
 from app.services import idol_service
 from app.services.photo_service import (
-    FILE_OR_SYSTEM_REQUEST, FORBIDDEN_PHOTO, discard_photo, photo_url, requested_photo,
+    FILE_OR_SYSTEM_REQUEST, FORBIDDEN_PHOTO, discard_photo, explicitly_requested_photo,
+    photo_url, requested_photo,
 )
 
 logger = logging.getLogger(__name__)
@@ -77,6 +78,8 @@ def reply_after_agent_error(context: ChatContext, error: Exception) -> str:
 def reply_from_agent_result(result: dict, context: ChatContext) -> str:
     if context.photo_notice and context.photo_id is None:
         return context.photo_notice
+    if explicitly_requested_photo(context.message) and context.photo_id is None:
+        return "이번에는 사진을 보내지 못했어."
     last = result["messages"][-1]
     if isinstance(last, AIMessage) and not last.tool_calls:
         reply = PHOTO_LINK.sub("", last.text).strip()

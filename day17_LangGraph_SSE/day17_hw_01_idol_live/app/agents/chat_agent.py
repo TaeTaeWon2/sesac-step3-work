@@ -12,6 +12,7 @@ from langchain_upstage import ChatUpstage
 
 from app.core.config import Settings
 from app.agents.tools import ChatContext, find_schedule, remember_fan, send_photo
+from app.services.photo_service import explicitly_requested_photo
 
 RULES = """[역할]
 아래 프로필의 가상 아이돌로서 로그인한 팬에게 한국어로 답해.
@@ -54,10 +55,12 @@ PERSONAL_EVENT = re.compile(
 
 
 @wrap_model_call
-def remember_clear_update(request: ModelRequest[ChatContext], handler):
+def select_requested_tool(request: ModelRequest[ChatContext], handler):
     if request.messages and isinstance(request.messages[-1], HumanMessage):
         message = " ".join(request.runtime.context.message.split())
-        if PERSONAL_EVENT.fullmatch(message):
+        if explicitly_requested_photo(message):
+            request = request.override(tool_choice=send_photo.name)
+        elif PERSONAL_EVENT.fullmatch(message):
             request = request.override(tool_choice=remember_fan.name)
     return handler(request)
 
@@ -72,6 +75,6 @@ def build_chat_agent(settings: Settings):
     return create_agent(
         model,
         tools=[find_schedule, remember_fan, send_photo],
-        middleware=[idol_prompt, remember_clear_update, ModelCallLimitMiddleware(run_limit=4)],
+        middleware=[idol_prompt, select_requested_tool, ModelCallLimitMiddleware(run_limit=4)],
         context_schema=ChatContext,
     )

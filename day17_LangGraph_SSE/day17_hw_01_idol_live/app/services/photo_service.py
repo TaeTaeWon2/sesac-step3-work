@@ -46,6 +46,10 @@ PHOTO_REQUEST = re.compile(
     r"(?:보여|보내|만들|찍어).{0,20}(?:사진|이미지|그림)|"
     r"(?:draw|generate|send|show).{0,25}(?:photo|image|picture))"
 )
+EXPLICIT_PHOTO_REQUEST = re.compile(
+    r"(?:사진|이미지|그림)(?:으로|로|을|를)?\s*(?:한\s*장\s*)?"
+    r"(?:보내|보여|만들어|찍어|그려)\s*(?:줘(?:요)?|주세요|줄래(?:요)?)[.!?]*$"
+)
 CLI_ENVIRONMENT = {
     "ALLUSERSPROFILE", "APPDATA", "COMSPEC", "HOME", "HOMEDRIVE", "HOMEPATH",
     "LOCALAPPDATA", "PATH", "PATHEXT", "PROGRAMDATA", "SYSTEMDRIVE",
@@ -59,6 +63,10 @@ class PhotoUnavailable(Exception):
 
 def requested_photo(message: str) -> bool:
     return bool(PHOTO_REQUEST.search(message))
+
+
+def explicitly_requested_photo(message: str) -> bool:
+    return bool(EXPLICIT_PHOTO_REQUEST.search(message.strip()))
 
 
 def check_photo_request(message: str, scene: str) -> str:
