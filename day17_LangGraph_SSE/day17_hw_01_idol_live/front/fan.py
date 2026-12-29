@@ -1,5 +1,7 @@
 """아이돌 프로필, 대화, 일정, 팬 메모 화면입니다."""
 
+from contextlib import closing
+
 import streamlit as st
 
 import api_client
@@ -20,9 +22,11 @@ def show_chat(idol_number: int, name: str, token: str) -> None:
                 st.image(photo, width=360)
 
     input_slot = st.empty()
+    revision_key = f"chat_input_revision_{idol_number}"
+    revision = st.session_state.get(revision_key, 0)
     message = input_slot.chat_input(
         f"{name}에게 말 걸기",
-        key=f"chat_input_{idol_number}",
+        key=f"chat_input_{idol_number}_{revision}",
         disabled=st.session_state.get("chat_busy", False),
     )
     if not message or not message.strip() or st.session_state.get("chat_busy"):
@@ -34,24 +38,36 @@ def show_chat(idol_number: int, name: str, token: str) -> None:
         input_slot.chat_input("응답을 기다리는 중", disabled=True, key=f"chat_pending_{idol_number}")
         with st.chat_message("user"):
             st.text(message)
-        wants_photo = any(word in message for word in ("사진", "이미지", "그림", "그려", "셀카"))
-        waiting = f"{name}이 사진을 준비하고 있어요…" if wants_photo else f"{name}이 답변을 준비하고 있어요…"
-        with st.chat_message("assistant", avatar=":material/eco:"), st.spinner(waiting, show_time=True):
-            api_client.request(
-                "POST", path, token=token, data={"message": message}, timeout=api_client.CHAT_TIMEOUT,
-            )
-    except api_client.ApiTimeout:
-        st.warning("응답 시간이 지났어요. 같은 요청을 보내기 전에 대화 기록을 새로 확인해 주세요.")
-        st.button("대화 기록 새로 확인")
-    except api_client.ApiError as error:
-        if error.status == 401:
-            raise
-        st.error(str(error))
-        st.button("대화 기록 새로 확인")
-    else:
-        st.rerun()
+        with st.chat_message("assistant", avatar=":material/eco:"):
+            notice = st.empty()
+            reply_slot = st.empty()
+            notice.info("답변을 기다리고 있어요…")
+            reply: list[str] = []
+            try:
+                with closing(api_client.stream_chat(idol_number, token, message)) as events:
+                    for event, data in events:
+                        if event == "tool_start":
+                            notice.info(data["message"])
+                        elif event == "text_delta":
+                            notice.empty()
+                            reply.append(data["text"])
+                            reply_slot.text("".join(reply))
+                        else:
+                            notice.empty()
+                            if photo := api_client.image_url(data["photo_url"]):
+                                st.image(photo, width=360)
+            except api_client.ApiError as error:
+                notice.empty()
+                if error.status == 401:
+                    raise
+                st.warning(str(error))
+                st.button("대화 기록 새로 확인", key=f"refresh_chat_{idol_number}")
     finally:
         st.session_state["chat_busy"] = False
+
+    # 다음 제출에서 같은 입력 키를 읽도록 저장하고, 현재 화면에서도 입력을 다시 엽니다.
+    st.session_state[revision_key] = revision + 1
+    input_slot.chat_input(f"{name}에게 말 걸기", key=f"chat_input_{idol_number}_{revision + 1}")
 
 
 def show_schedules(idol_number: int) -> None:
